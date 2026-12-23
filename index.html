@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PhuocThinh Rubik">
+<meta name="application-name" content="PhuocThinh Rubik">
+<meta name="theme-color" content="#1a1a2e">
+<title>PhuocThinh Rubik</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; touch-action: manipulation; }
+  html, body { height: 100%; overflow: hidden; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; background: linear-gradient(160deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%); color: #fff; display: flex; flex-direction: column; height: 100%; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); overscroll-behavior: none; }
+
+  .topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; flex-shrink: 0; }
+  .topbar h1 { font-size: 1.15rem; background: linear-gradient(90deg, #e94560, #f5a623); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-weight: 800; letter-spacing: 0.3px; }
+  .topbar .icon-btn { background: rgba(255,255,255,0.08); border: none; border-radius: 10px; color: #b8c1ec; width: 40px; height: 40px; font-size: 1.1rem; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.2s; }
+  .topbar .icon-btn:active { background: rgba(255,255,255,0.18); }
+
+  .stats-bar { display: flex; justify-content: center; gap: 8px; padding: 0 12px 8px; flex-shrink: 0; }
+  .stat-chip { background: rgba(255,255,255,0.06); border-radius: 10px; padding: 6px 10px; text-align: center; flex: 1; max-width: 110px; min-width: 0; }
+  .stat-chip .label { font-size: 0.62rem; color: #8892b0; text-transform: uppercase; letter-spacing: 0.5px; }
+  .stat-chip .value { font-size: 0.9rem; font-weight: 700; color: #f5a623; font-variant-numeric: tabular-nums; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .timer-area { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 0 12px; border-radius: 24px; background: rgba(0,0,0,0.35); border: 2px solid rgba(233, 69, 96, 0.25); transition: border-color 0.25s, box-shadow 0.25s, background 0.25s; overflow: hidden; cursor: pointer; padding: 10px; }
+  .timer-area.inspection { border-color: #f5a623; box-shadow: 0 0 40px rgba(245, 166, 35, 0.35), inset 0 0 60px rgba(245, 166, 35, 0.08); }
+  .timer-area.running { border-color: #e94560; box-shadow: 0 0 40px rgba(233, 69, 96, 0.45), inset 0 0 60px rgba(233, 69, 96, 0.08); }
+  .timer-area.dnf { border-color: #ef4444; box-shadow: 0 0 40px rgba(239, 68, 68, 0.5), inset 0 0 60px rgba(239, 68, 68, 0.15); }
+
+  #time { font-size: clamp(2.5rem, 15vw, 5rem); font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -1px; font-family: 'SF Mono', 'Courier New', monospace; line-height: 1; transition: color 0.2s; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: clip; }
+  .timer-area.inspection #time { color: #f5a623; }
+  .timer-area.running #time { color: #e94560; }
+  .timer-area.dnf #time { color: #ef4444; }
+
+  #status { font-size: 0.9rem; color: #b8c1ec; margin-top: 14px; text-align: center; padding: 0 20px; min-height: 20px; font-weight: 500; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+  .timer-area.blink #time { animation: blink 0.6s infinite; }
+
+  .action-bar { display: flex; gap: 10px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); flex-shrink: 0; }
+  .action-bar button { flex: 1; padding: 14px 8px; border: none; border-radius: 14px; font-size: 0.85rem; font-weight: 700; color: #fff; cursor: pointer; transition: transform 0.1s, opacity 0.2s; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .action-bar button:active { transform: scale(0.96); }
+  .action-bar button .emoji { font-size: 1.2rem; }
+  .btn-primary { background: linear-gradient(135deg, #e94560, #c73e54); box-shadow: 0 4px 14px rgba(233, 69, 96, 0.35); }
+  .btn-secondary { background: rgba(255,255,255,0.08); color: #b8c1ec; }
+
+  .sheet-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 100; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+  .sheet-overlay.open { opacity: 1; pointer-events: auto; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; background: #16213e; border-radius: 24px 24px 0 0; padding: 12px 16px calc(20px + env(safe-area-inset-bottom)); transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1); z-index: 101; max-height: 80vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .sheet.open { transform: translateY(0); }
+  .sheet-handle { width: 40px; height: 4px; background: rgba(255,255,255,0.25); border-radius: 2px; margin: 0 auto 16px; }
+  .sheet h2 { font-size: 1.05rem; margin-bottom: 14px; color: #fff; display: flex; justify-content: space-between; align-items: center; }
+  .sheet h2 .close { background: rgba(255,255,255,0.1); border: none; color: #b8c1ec; width: 32px; height: 32px; border-radius: 50%; font-size: 1rem; cursor: pointer; }
+
+  .setting-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+  .setting-row:last-child { border-bottom: none; }
+  .setting-row label { font-size: 0.9rem; color: #b8c1ec; }
+
+  .stepper { display: flex; align-items: center; background: rgba(0,0,0,0.3); border-radius: 10px; overflow: hidden; }
+  .stepper button { background: none; border: none; color: #e94560; width: 38px; height: 38px; font-size: 1.3rem; font-weight: 700; cursor: pointer; }
+  .stepper button:active { background: rgba(233, 69, 96, 0.15); }
+  .stepper input { width: 44px; text-align: center; background: none; border: none; color: #fff; font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums; -moz-appearance: textfield; }
+  .stepper input::-webkit-outer-spin-button, .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+  .toggle { position: relative; width: 50px; height: 30px; background: rgba(255,255,255,0.15); border-radius: 15px; cursor: pointer; transition: background 0.25s; flex-shrink: 0; }
+  .toggle.on { background: #22c55e; }
+  .toggle::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; background: #fff; border-radius: 50%; transition: transform 0.25s; box-shadow: 0 2px 6px rgba(0,0,0,0.3); }
+  .toggle.on::after { transform: translateX(20px); }
+
+  .solve-list { display: flex; flex-direction: column; gap: 6px; max-height: 50vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .solve-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: rgba(255,255,255,0.05); border-radius: 12px; font-family: 'SF Mono', 'Courier New', monospace; }
+  .solve-item .idx { font-size: 0.75rem; color: #8892b0; font-weight: 700; min-width: 34px; }
+  .solve-item .t { flex: 1; font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .solve-item .del { background: none; border: none; color: #e94560; font-size: 1.1rem; padding: 6px 8px; border-radius: 8px; cursor: pointer; opacity: 0.6; }
+  .solve-item .del:active { opacity: 1; background: rgba(233,69,96,0.15); }
+  .solve-item.best { background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.25); }
+  .solve-item.best .t { color: #22c55e; }
+  .solve-item.best .idx::after { content: ' 🏆'; }
+  .empty { text-align: center; color: #8892b0; padding: 30px 20px; font-size: 0.9rem; font-style: italic; }
+  .sheet::-webkit-scrollbar, .solve-list::-webkit-scrollbar { width: 0; }
+
+  .result-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.85); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; z-index: 200; opacity: 0; pointer-events: none; transition: opacity 0.35s ease; padding: 20px; }
+  .result-overlay.show { opacity: 1; pointer-events: auto; }
+  .result-card { width: 100%; max-width: 380px; background: linear-gradient(160deg, #1e2a4a 0%, #16213e 100%); border-radius: 28px; padding: 30px 24px 24px; text-align: center; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6); border: 2px solid rgba(255,255,255,0.08); transform: scale(0.85) translateY(30px); transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); position: relative; overflow: hidden; }
+  .result-overlay.show .result-card { transform: scale(1) translateY(0); }
+  .result-card::before { content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: conic-gradient(from 0deg, transparent 0deg, var(--grade-color, #f5a623) 30deg, transparent 60deg, transparent 180deg, var(--grade-color, #f5a623) 210deg, transparent 240deg); opacity: 0.15; animation: rotateGlow 8s linear infinite; }
+  @keyframes rotateGlow { to { transform: rotate(360deg); } }
+  .result-card > * { position: relative; z-index: 1; }
+
+  .grade-badge { display: inline-flex; align-items: center; justify-content: center; width: 90px; height: 90px; border-radius: 50%; font-size: 2.2rem; font-weight: 900; margin-bottom: 16px; background: var(--grade-bg, rgba(245, 166, 35, 0.15)); color: var(--grade-color, #f5a623); border: 3px solid var(--grade-color, #f5a623); box-shadow: 0 0 30px var(--grade-shadow, rgba(245, 166, 35, 0.4)); animation: popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.15s both; }
+  @keyframes popIn { from { transform: scale(0); } to { transform: scale(1); } }
+
+  .result-time { font-size: 2.8rem; font-weight: 800; font-variant-numeric: tabular-nums; font-family: 'SF Mono', 'Courier New', monospace; color: #fff; margin-bottom: 6px; line-height: 1; }
+  .result-label { font-size: 0.85rem; color: #8892b0; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 16px; }
+  .grade-title { font-size: 1.6rem; font-weight: 800; margin-bottom: 8px; color: var(--grade-color, #f5a623); }
+  .grade-desc { font-size: 0.95rem; color: #b8c1ec; margin-bottom: 20px; line-height: 1.4; }
+  .result-extra { display: flex; gap: 8px; margin-bottom: 20px; }
+  .result-extra .chip { flex: 1; background: rgba(255,255,255,0.05); border-radius: 12px; padding: 10px 8px; font-size: 0.72rem; color: #8892b0; text-transform: uppercase; letter-spacing: 0.5px; }
+  .result-extra .chip b { display: block; font-size: 1rem; color: #fff; font-variant-numeric: tabular-nums; margin-top: 4px; font-family: 'SF Mono', 'Courier New', monospace; }
+  .result-extra .chip.new-record { background: rgba(34, 197, 94, 0.15); border: 1px solid rgba(34, 197, 94, 0.4); }
+  .result-extra .chip.new-record b { color: #22c55e; }
+  .result-close { width: 100%; padding: 16px; border: none; border-radius: 16px; font-size: 1rem; font-weight: 700; color: #fff; background: linear-gradient(135deg, var(--grade-color, #e94560), var(--grade-dark, #c73e54)); cursor: pointer; transition: transform 0.1s; box-shadow: 0 6px 20px var(--grade-shadow, rgba(233, 69, 96, 0.4)); }
+  .result-close:active { transform: scale(0.96); }
+
+  .confetti { position: absolute; width: 10px; height: 10px; border-radius: 2px; opacity: 0; pointer-events: none; z-index: 2; }
+  @keyframes confettiFall { 0% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); } 100% { opacity: 0; transform: translate(var(--tx), var(--ty)) rotate(var(--rot)) scale(0.3); } }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>⏱️ PhuocThinh Rubik</h1>
+  <button class="icon-btn" id="openSettings" aria-label="Cài đặt">⚙️</button>
+</div>
+
+<div class="stats-bar">
+  <div class="stat-chip"><div class="label">Best</div><div class="value" id="statBest">—</div></div>
+  <div class="stat-chip"><div class="label">Avg</div><div class="value" id="statAvg">—</div></div>
+  <div class="stat-chip"><div class="label">Ao5</div><div class="value" id="statAo5">—</div></div>
+  <div class="stat-chip"><div class="label">Lần</div><div class="value" id="statCount">0</div></div>
+</div>
+
+<div class="timer-area" id="timerArea">
+  <div id="time">0.000</div>
+  <div id="status">Chạm để bắt đầu quan sát</div>
+</div>
+
+<div class="action-bar">
+  <button class="btn-secondary" id="openHistory"><span class="emoji">📊</span>Lịch sử</button>
+  <button class="btn-primary" id="resetBtn"><span class="emoji">🔄</span>Xóa hết</button>
+</div>
+
+<div class="sheet-overlay" id="overlay"></div>
+
+<div class="sheet" id="settingsSheet">
+  <div class="sheet-handle"></div>
+  <h2>⚙️ Cài đặt <button class="close" data-close>✕</button></h2>
+  <div class="setting-row"><label>Bật thời gian quan sát</label><div class="toggle on" id="toggleInspection"></div></div>
+  <div class="setting-row"><label>Thời gian quan sát (giây)</label>
+    <div class="stepper"><button data-step="-1">−</button><input type="number" id="inspectionTime" value="15" min="1" max="60" readonly><button data-step="1">+</button></div>
+  </div>
+  <div class="setting-row"><label>Cảnh báo 3s cuối</label><div class="toggle on" id="toggleWarning"></div></div>
+  <div class="setting-row"><label>Rung phản hồi</label><div class="toggle on" id="toggleVibrate"></div></div>
+  <div class="setting-row"><label>Âm thanh cảnh báo</label><div class="toggle on" id="toggleSound"></div></div>
+  <div class="setting-row"><label>Hiện nhận xét sau khi giải</label><div class="toggle on" id="toggleResult"></div></div>
+</div>
+
+<div class="sheet" id="historySheet">
+  <div class="sheet-handle"></div>
+  <h2>📊 Lịch sử giải <button class="close" data-close>✕</button></h2>
+  <div class="solve-list" id="solveList"><div class="empty">Chưa có lần giải nào</div></div>
+</div>
+
+<div class="result-overlay" id="resultOverlay">
+  <div class="result-card" id="resultCard">
+    <div class="grade-badge" id="gradeBadge">A</div>
+    <div class="result-time" id="resultTime">0.000</div>
+    <div class="result-label">Thời gian giải</div>
+    <div class="grade-title" id="gradeTitle">Tốt</div>
+    <div class="grade-desc" id="gradeDesc">Cố gắng lên!</div>
+    <div class="result-extra" id="resultExtra"></div>
+    <button class="result-close" id="resultClose">Tiếp tục</button>
+  </div>
+</div>
+
+<script>
+  const timerArea = document.getElementById('timerArea');
+  const timeEl = document.getElementById('time');
+  const statusEl = document.getElementById('status');
+  const statBest = document.getElementById('statBest');
+  const statAvg = document.getElementById('statAvg');
+  const statAo5 = document.getElementById('statAo5');
+  const statCount = document.getElementById('statCount');
+  const solveListEl = document.getElementById('solveList');
+  const overlay = document.getElementById('overlay');
+  const settingsSheet = document.getElementById('settingsSheet');
+  const historySheet = document.getElementById('historySheet');
+  const resultOverlay = document.getElementById('resultOverlay');
+  const resultCard = document.getElementById('resultCard');
+  const gradeBadge = document.getElementById('gradeBadge');
+  const resultTime = document.getElementById('resultTime');
+  const gradeTitle = document.getElementById('gradeTitle');
+  const gradeDesc = document.getElementById('gradeDesc');
+  const resultExtra = document.getElementById('resultExtra');
+  const resultClose = document.getElementById('resultClose');
+
+  const settings = {
+    enableInspection: true,
+    inspectionTime: 15,
+    warning: true,
+    vibrate: true,
+    sound: true,
+    showResult: true
+  };
+
+  const STORAGE_SOLVES = 'phuocthinh_rubik_solves';
+  const STORAGE_SETTINGS = 'phuocthinh_rubik_settings';
+
+  let state = 'IDLE';
+  let inspectionStart = 0;
+  let inspectionTotal = 0;
+  let inspectionRAF = null;
+  let inspectionLastSec = 0;
+  let solveStart = 0;
+  let solveRAF = null;
+  let currentElapsed = 0;
+  let solves = [];
+  let resultOpen = false;
+  let alerted8s = false;
+  let alertLast3Secs = -1;
+  let audioCtx = null;
+
+  function initAudio() {
+    if (audioCtx) return audioCtx;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audioCtx = new AC();
+    } catch (e) { return null; }
+    return audioCtx;
+  }
+
+  function playBeep(freq, duration = 150, volume = 0.5, type = 'sine') {
+    if (!settings.sound) return;
+    const ctx = initAudio();
+    if (!ctx) return;
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    try {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      const now = ctx.currentTime;
+      gain.gain.setValueAtTime(0, now);
+      gain.gain.linearRampToValueAtTime(volume, now + 0.01);
+      gain.gain.setValueAtTime(volume, now + (duration / 1000) - 0.02);
+      gain.gain.linearRampToValueAtTime(0, now + (duration / 1000));
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + (duration / 1000) + 0.02);
+    } catch (e) {}
+  }
+
+  function playAlert8s() {
+    playBeep(880, 150, 0.6, 'sine');
+    setTimeout(() => playBeep(1100, 200, 0.6, 'sine'), 180);
+  }
+  function playAlert3s() { playBeep(1200, 100, 0.7, 'square'); }
+  function playAlertDNF() {
+    playBeep(400, 250, 0.7, 'sawtooth');
+    setTimeout(() => playBeep(300, 400, 0.7, 'sawtooth'), 280);
+  }
+  function playStart() { playBeep(1000, 80, 0.5, 'sine'); }
+  function playFinish() {
+    playBeep(1320, 120, 0.55, 'sine');
+    setTimeout(() => playBeep(1760, 180, 0.55, 'sine'), 130);
+  }
+
+  function fmt(ms) {
+    if (ms < 60000) return `${Math.floor(ms/1000)}.${String(Math.floor(ms%1000)).padStart(3,'0')}`;
+    const m = Math.floor(ms/60000);
+    const s = Math.floor((ms%60000)/1000);
+    const ms_ = Math.floor(ms%1000);
+    return `${m}:${String(s).padStart(2,'0')}.${String(ms_).padStart(3,'0')}`;
+  }
+
+  function vibrate(pattern) {
+    if (settings.vibrate && navigator.vibrate) navigator.vibrate(pattern);
+  }
+
+  function fitTimeFont() {
+    const text = timeEl.textContent;
+    const areaWidth = timerArea.clientWidth - 40;
+    const charCount = text.length;
+    const maxByWidth = areaWidth / (charCount * 0.6);
+    const clamped = Math.max(36, Math.min(maxByWidth, window.innerWidth * 0.25));
+    timeEl.style.fontSize = clamped + 'px';
+  }
+
+  function setTimeText(text) {
+    timeEl.textContent = text;
+    fitTimeFont();
+  }
+
+  function setState(newState) {
+    state = newState;
+    timerArea.className = 'timer-area';
+    if (newState === 'INSPECTION') timerArea.classList.add('inspection');
+    else if (newState === 'RUNNING') timerArea.classList.add('running');
+    else if (newState === 'DNF') timerArea.classList.add('dnf');
+  }
+
+  const GRADES = [
+    { max: 10000, badge: 'SSS', title: 'THẦN SẦU!', desc: 'Không tưởng tượng nổi! Bạn là cao thủ!', color: '#ff00ff', dark: '#c400c4', bg: 'rgba(255, 0, 255, 0.15)', shadow: 'rgba(255, 0, 255, 0.5)', confetti: true },
+    { max: 15000, badge: 'SS', title: 'Xuất sắc!', desc: 'Đẳng cấp thế giới! Tiếp tục phong độ này!', color: '#ffd700', dark: '#c9a800', bg: 'rgba(255, 215, 0, 0.15)', shadow: 'rgba(255, 215, 0, 0.5)', confetti: true },
+    { max: 20000, badge: 'S', title: 'Rất tuyệt vời!', desc: 'Trình độ cao! Bạn đang làm rất tốt.', color: '#ff9500', dark: '#cc7700', bg: 'rgba(255, 149, 0, 0.15)', shadow: 'rgba(255, 149, 0, 0.45)', confetti: true },
+    { max: 30000, badge: 'A', title: 'Giỏi lắm!', desc: 'Tiến bộ tốt! Hãy duy trì và cải thiện thêm.', color: '#22c55e', dark: '#16a34a', bg: 'rgba(34, 197, 94, 0.15)', shadow: 'rgba(34, 197, 94, 0.45)', confetti: false },
+    { max: 40000, badge: 'B+', title: 'Tốt!', desc: 'Bạn đang đi đúng hướng. Cố gắng giảm xuống 30s nhé!', color: '#3b82f6', dark: '#2563eb', bg: 'rgba(59, 130, 246, 0.15)', shadow: 'rgba(59, 130, 246, 0.45)', confetti: false },
+    { max: 50000, badge: 'B', title: 'Tốt!', desc: 'Ổn định rồi! Luyện thêm để vào 40s nhé!', color: '#0ea5e9', dark: '#0284c7', bg: 'rgba(14, 165, 233, 0.15)', shadow: 'rgba(14, 165, 233, 0.45)', confetti: false },
+    { max: 60000, badge: 'C+', title: 'Khá!', desc: 'Gần 1 phút rồi! Luyện F2L và cross để nhanh hơn.', color: '#a855f7', dark: '#9333ea', bg: 'rgba(168, 85, 247, 0.15)', shadow: 'rgba(168, 85, 247, 0.45)', confetti: false },
+    { max: 90000, badge: 'C', title: 'Khá!', desc: 'Hơn 1 phút rồi, nhưng vẫn ổn. Luyện công thức cơ bản nào!', color: '#eab308', dark: '#ca8a04', bg: 'rgba(234, 179, 8, 0.15)', shadow: 'rgba(234, 179, 8, 0.4)', confetti: false },
+    { max: 120000, badge: 'D+', title: 'Trung bình', desc: 'Đã qua 1 phút. Cần luyện thêm công thức và quan sát.', color: '#f97316', dark: '#ea580c', bg: 'rgba(249, 115, 22, 0.15)', shadow: 'rgba(249, 115, 22, 0.4)', confetti: false },
+    { max: 180000, badge: 'D', title: 'Trung bình', desc: 'Còn nhiều thời gian để cải thiện. Hãy luyện mỗi ngày!', color: '#ef4444', dark: '#dc2626', bg: 'rgba(239, 68, 68, 0.15)', shadow: 'rgba(239, 68, 68, 0.4)', confetti: false },
+    { max: Infinity, badge: 'F', title: 'Cần luyện thêm', desc: 'Đừng nản! Mỗi ngày một chút sẽ cải thiện rất nhanh.', color: '#6b7280', dark: '#4b5563', bg: 'rgba(107, 114, 128, 0.15)', shadow: 'rgba(107, 114, 128, 0.4)', confetti: false }
+  ];
+
+  function getGrade(ms) {
+    for (const g of GRADES) {
+      if (ms < g.max) return g;
+    }
+    return GRADES[GRADES.length - 1];
+  }
+
+  function showResult(finalTime, isNewBest) {
+    const g = getGrade(finalTime);
+    resultOpen = true;
+    resultCard.style.setProperty('--grade-color', g.color);
+    resultCard.style.setProperty('--grade-dark', g.dark);
+    resultCard.style.setProperty('--grade-bg', g.bg);
+    resultCard.style.setProperty('--grade-shadow', g.shadow);
+    gradeBadge.textContent = g.badge;
+    resultTime.textContent = fmt(finalTime);
+    gradeTitle.textContent = g.title;
+    gradeDesc.textContent = g.desc;
+    const totalSolves = solves.length;
+    const bestTime = Math.min(...solves.map(s => s.time));
+    resultExtra.innerHTML = `
+      <div class="chip${isNewBest ? ' new-record' : ''}">
+        ${isNewBest ? '🏆 KỶ LỤC MỚI' : 'Best'}
+        <b>${fmt(bestTime)}</b>
+      </div>
+      <div class="chip">
+        Lần giải
+        <b>#${totalSolves}</b>
+      </div>
+    `;
+    resultOverlay.classList.add('show');
+    if (g.confetti) spawnConfetti(g.color);
+    if (g.confetti) vibrate([80, 40, 80, 40, 120]);
+    else vibrate(60);
+  }
+
+  function hideResult() {
+    resultOpen = false;
+    resultOverlay.classList.remove('show');
+    setState('IDLE');
+    setTimeText('0.000');
+    statusEl.textContent = 'Chạm để bắt đầu quan sát';
+  }
+
+  resultClose.addEventListener('click', hideResult);
+  resultOverlay.addEventListener('click', (e) => {
+    if (e.target === resultOverlay) hideResult();
+  });
+
+  function spawnConfetti(color) {
+    const colors = [color, '#ffd700', '#ff6b9d', '#4ade80', '#60a5fa', '#f5a623'];
+    const cardRect = resultCard.getBoundingClientRect();
+    const centerX = cardRect.left + cardRect.width / 2;
+    const centerY = cardRect.top + cardRect.height / 2;
+    for (let i = 0; i < 40; i++) {
+      const c = document.createElement('div');
+      c.className = 'confetti';
+      c.style.left = centerX + 'px';
+      c.style.top = centerY + 'px';
+      c.style.background = colors[Math.floor(Math.random() * colors.length)];
+      const angle = Math.random() * Math.PI * 2;
+      const dist = 100 + Math.random() * 250;
+      const tx = Math.cos(angle) * dist;
+      const ty = Math.sin(angle) * dist + 150;
+      const rot = (Math.random() - 0.5) * 1080;
+      c.style.setProperty('--tx', tx + 'px');
+      c.style.setProperty('--ty', ty + 'px');
+      c.style.setProperty('--rot', rot + 'deg');
+      const size = 6 + Math.random() * 8;
+      c.style.width = size + 'px';
+      c.style.height = size + 'px';
+      if (Math.random() > 0.5) c.style.borderRadius = '50%';
+      const duration = 1.2 + Math.random() * 0.8;
+      c.style.animation = `confettiFall ${duration}s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards`;
+      c.style.animationDelay = (Math.random() * 0.15) + 's';
+      resultOverlay.appendChild(c);
+      setTimeout(() => c.remove(), (duration + 0.3) * 1000);
+    }
+  }
+
+  function startInspection() {
+    if (!settings.enableInspection || settings.inspectionTime <= 0) {
+      startSolve();
+      return;
+    }
+    alerted8s = false;
+    alertLast3Secs = -1;
+    setState('INSPECTION');
+    inspectionStart = performance.now();
+    inspectionTotal = settings.inspectionTime * 1000;
+    inspectionLastSec = settings.inspectionTime;
+    setTimeText(String(settings.inspectionTime));
+    statusEl.textContent = 'Đang quan sát... chạm để bắt đầu giải';
+    vibrate(30);
+    playBeep(600, 100, 0.4, 'sine');
+
+    function tick(now) {
+      if (state !== 'INSPECTION') return;
+      const remaining = inspectionTotal - (now - inspectionStart);
+      if (remaining <= 0) {
+        if (inspectionRAF) cancelAnimationFrame(inspectionRAF);
+        inspectionRAF = null;
+        setState('DNF');
+        setTimeText('DNF');
+        statusEl.textContent = 'Hết giờ quan sát! Chạm để tiếp tục';
+        vibrate([100, 50, 100]);
+        playAlertDNF();
+        return;
+      }
+      const sec = Math.ceil(remaining / 1000);
+      setTimeText(String(sec));
+      if (!alerted8s && remaining <= 8000) {
+        alerted8s = true;
+        playAlert8s();
+        vibrate([40, 30, 40]);
+      }
+      if (settings.warning && remaining <= 3000) {
+        timerArea.classList.add('blink');
+        statusEl.textContent = 'Chuẩn bị giải!';
+        if (sec !== alertLast3Secs) {
+          alertLast3Secs = sec;
+          playAlert3s();
+          vibrate(20);
+          inspectionLastSec = sec;
+        }
+      } else {
+        timerArea.classList.remove('blink');
+        statusEl.textContent = 'Đang quan sát... chạm để bắt đầu giải';
+      }
+      inspectionRAF = requestAnimationFrame(tick);
+    }
+    inspectionRAF = requestAnimationFrame(tick);
+  }
+
+  function startSolve() {
+    if (inspectionRAF) { cancelAnimationFrame(inspectionRAF); inspectionRAF = null; }
+    timerArea.classList.remove('blink');
+    setState('RUNNING');
+    solveStart = performance.now();
+    currentElapsed = 0;
+    setTimeText('0.000');
+    statusEl.textContent = 'Đang giải... chạm để dừng';
+    vibrate(40);
+    playStart();
+    function tick(now) {
+      if (state !== 'RUNNING') return;
+      currentElapsed = now - solveStart;
+      setTimeText(fmt(currentElapsed));
+      solveRAF = requestAnimationFrame(tick);
+    }
+    solveRAF = requestAnimationFrame(tick);
+  }
+
+  function stopSolve() {
+    if (solveRAF) { cancelAnimationFrame(solveRAF); solveRAF = null; }
+    const finalTime = currentElapsed;
+    const prevBest = solves.length > 0 ? Math.min(...solves.map(s => s.time)) : Infinity;
+    const isNewBest = finalTime < prevBest;
+    solves.push({ time: finalTime, ts: Date.now() });
+    renderAll();
+    save();
+    setState('IDLE');
+    setTimeText(fmt(finalTime));
+    playFinish();
+    if (settings.showResult) {
+      statusEl.textContent = 'Hoàn thành!';
+      showResult(finalTime, isNewBest);
+    } else {
+      statusEl.textContent = 'Hoàn thành! Chạm để giải lần tiếp';
+      vibrate([50, 30, 50]);
+    }
+  }
+
+  function handleTap() {
+    if (resultOpen) return;
+    initAudio();
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    if (state === 'IDLE') startInspection();
+    else if (state === 'INSPECTION') startSolve();
+    else if (state === 'RUNNING') stopSolve();
+    else if (state === 'DNF') {
+      setState('IDLE');
+      setTimeText('0.000');
+      statusEl.textContent = 'Chạm để bắt đầu quan sát';
+    }
+  }
+
+  timerArea.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    handleTap();
+  });
+  timerArea.addEventListener('contextmenu', e => e.preventDefault());
+
+  function renderStats() {
+    if (solves.length === 0) {
+      statBest.textContent = '—';
+      statAvg.textContent = '—';
+      statAo5.textContent = '—';
+      statCount.textContent = '0';
+      return;
+    }
+    const times = solves.map(s => s.time);
+    const best = Math.min(...times);
+    const avg = times.reduce((a,b) => a+b, 0) / times.length;
+    statBest.textContent = fmt(best);
+    statAvg.textContent = fmt(avg);
+    statCount.textContent = solves.length;
+    if (times.length >= 5) {
+      const last5 = times.slice(-5).sort((a,b) => a-b);
+      const ao5 = (last5[1] + last5[2] + last5[3]) / 3;
+      statAo5.textContent = fmt(ao5);
+    } else {
+      statAo5.textContent = '—';
+    }
+  }
+
+  function renderHistory() {
+    if (solves.length === 0) {
+      solveListEl.innerHTML = '<div class="empty">Chưa có lần giải nào</div>';
+      return;
+    }
+    const times = solves.map(s => s.time);
+    const best = Math.min(...times);
+    solveListEl.innerHTML = '';
+    for (let i = solves.length - 1; i >= 0; i--) {
+      const s = solves[i];
+      const isBest = s.time === best;
+      const item = document.createElement('div');
+      item.className = 'solve-item' + (isBest ? ' best' : '');
+      item.innerHTML = `
+        <span class="idx">#${i+1}</span>
+        <span class="t">${fmt(s.time)}</span>
+        <button class="del" data-idx="${i}" aria-label="Xóa">✕</button>
+      `;
+      solveListEl.appendChild(item);
+    }
+    solveListEl.querySelectorAll('.del').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = parseInt(btn.dataset.idx);
+        solves.splice(idx, 1);
+        renderAll();
+        save();
+        vibrate(20);
+      });
+    });
+  }
+
+  function renderAll() {
+    renderStats();
+    renderHistory();
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(STORAGE_SOLVES, JSON.stringify(solves));
+      localStorage.setItem(STORAGE_SETTINGS, JSON.stringify(settings));
+    } catch(e) {}
+  }
+
+  function load() {
+    try {
+      const s = localStorage.getItem(STORAGE_SOLVES);
+      if (s) solves = JSON.parse(s);
+      const st = localStorage.getItem(STORAGE_SETTINGS);
+      if (st) Object.assign(settings, JSON.parse(st));
+    } catch(e) {}
+  }
+
+  function openSheet(sheet) {
+    overlay.classList.add('open');
+    sheet.classList.add('open');
+  }
+
+  function closeSheets() {
+    overlay.classList.remove('open');
+    settingsSheet.classList.remove('open');
+    historySheet.classList.remove('open');
+  }
+
+  overlay.addEventListener('click', closeSheets);
+  document.querySelectorAll('[data-close]').forEach(btn => {
+    btn.addEventListener('click', closeSheets);
+  });
+
+  document.getElementById('openSettings').addEventListener('click', () => openSheet(settingsSheet));
+  document.getElementById('openHistory').addEventListener('click', () => openSheet(historySheet));
+
+  function bindToggle(el, key) {
+    el.addEventListener('click', () => {
+      settings[key] = !settings[key];
+      el.classList.toggle('on', settings[key]);
+      save();
+      vibrate(15);
+      if (key === 'sound' && settings.sound) {
+        initAudio();
+        playBeep(900, 100, 0.5, 'sine');
+      }
+    });
+  }
+  bindToggle(document.getElementById('toggleInspection'), 'enableInspection');
+  bindToggle(document.getElementById('toggleWarning'), 'warning');
+  bindToggle(document.getElementById('toggleVibrate'), 'vibrate');
+  bindToggle(document.getElementById('toggleSound'), 'sound');
+  bindToggle(document.getElementById('toggleResult'), 'showResult');
+
+  document.querySelectorAll('.stepper').forEach(stepper => {
+    const input = stepper.querySelector('input');
+    const key = input.id;
+    stepper.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const step = parseInt(btn.dataset.step);
+        let val = parseInt(input.value) + step;
+        const min = parseInt(input.min);
+        const max = parseInt(input.max);
+        val = Math.max(min, Math.min(max, val));
+        input.value = val;
+        if (key in settings) settings[key] = val;
+        save();
+        vibrate(15);
+      });
+    });
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    if (solves.length === 0) { vibrate(20); return; }
+    if (confirm(`Xóa tất cả ${solves.length} lần giải?`)) {
+      solves = [];
+      renderAll();
+      save();
+      vibrate([50,30,50]);
+    }
+  });
+
+  load();
+  document.getElementById('toggleInspection').classList.toggle('on', settings.enableInspection);
+  document.getElementById('toggleWarning').classList.toggle('on', settings.warning);
+  document.getElementById('toggleVibrate').classList.toggle('on', settings.vibrate);
+  document.getElementById('toggleSound').classList.toggle('on', settings.sound);
+  document.getElementById('toggleResult').classList.toggle('on', settings.showResult);
+  document.getElementById('inspectionTime').value = settings.inspectionTime;
+
+  renderAll();
+  setState('IDLE');
+
+  window.addEventListener('resize', () => fitTimeFont());
+  window.addEventListener('orientationchange', () => setTimeout(fitTimeFont, 100));
+  fitTimeFont();
+
+  document.addEventListener('gesturestart', e => e.preventDefault());
+  let lastTouch = 0;
+  document.addEventListener('touchend', e => {
+    const now = Date.now();
+    if (now - lastTouch < 300) e.preventDefault();
+    lastTouch = now;
+  }, { passive: false });
+</script>
+</body>
+</html>
