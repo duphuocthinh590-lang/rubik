@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PhuocThinh Rubik Scramble</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #1e1e2f, #2d2d44);
+    color: #fff;
+    padding: 20px;
+  }
+  .card {
+    background: rgba(255,255,255,0.06);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 24px;
+    padding: 36px 32px;
+    width: 100%;
+    max-width: 760px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    text-align: center;
+  }
+  h1 { font-size: 1.6rem; margin-bottom: 6px; letter-spacing: 0.5px; }
+  .subtitle { color: #9a9ab0; font-size: 0.9rem; margin-bottom: 24px; }
+  .scramble-box {
+    background: #12121c;
+    border: 1px solid #33334d;
+    border-radius: 16px;
+    padding: 24px 18px;
+    min-height: 110px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 20px;
+    transition: border-color .3s, box-shadow .3s;
+  }
+  .scramble-box:hover { border-color: #5b5b8a; }
+  .scramble-box.hardest {
+    border-color: #ff4d6d;
+    box-shadow: 0 0 24px rgba(255,77,109,0.35);
+    background: linear-gradient(145deg, #1a0f14, #12121c);
+  }
+  .scramble-box.hard {
+    border-color: #ff9f43;
+    box-shadow: 0 0 24px rgba(255,159,67,0.3);
+    background: linear-gradient(145deg, #1a1410, #12121c);
+  }
+  .scramble-box.easiest {
+    border-color: #00cec9;
+    box-shadow: 0 0 24px rgba(0,206,201,0.35);
+    background: linear-gradient(145deg, #0f1a1a, #12121c);
+  }
+  .move {
+    font-family: 'Courier New', monospace;
+    font-size: 1.5rem;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 10px;
+    background: linear-gradient(145deg, #3a3a5c, #2a2a44);
+    border: 1px solid #4a4a70;
+    color: #e8e8ff;
+    animation: pop .25s ease;
+  }
+  .move.prime { color: #ff9f6b; }
+  .move.double { color: #6bd4ff; }
+  .scramble-box.hardest .move {
+    background: linear-gradient(145deg, #5c2a3a, #441a2a);
+    border-color: #7a3a4a;
+  }
+  .scramble-box.hard .move {
+    background: linear-gradient(145deg, #5c3a1a, #442a12);
+    border-color: #7a4a2a;
+  }
+  .scramble-box.easiest .move {
+    background: linear-gradient(145deg, #1a4a4a, #123434);
+    border-color: #2a6a6a;
+  }
+  @keyframes pop {
+    from { transform: scale(0.6); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .controls { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    cursor: pointer; border: none; padding: 13px 24px;
+    font-size: 0.95rem; font-weight: 700; border-radius: 14px; color: #fff;
+    background: linear-gradient(135deg, #6b5bff, #a44bff);
+    box-shadow: 0 8px 24px rgba(120,80,255,0.4);
+    transition: transform .15s, box-shadow .15s;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(120,80,255,0.55); }
+  .btn:active { transform: scale(0.96); }
+  .btn-secondary {
+    background: linear-gradient(135deg, #3a3a5c, #2a2a44);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+  }
+  .btn-refresh {
+    background: linear-gradient(135deg, #00b894, #00cec9);
+    box-shadow: 0 8px 24px rgba(0,200,150,0.4);
+  }
+  .btn-hardest {
+    background: linear-gradient(135deg, #ff4d6d, #ff6b6b);
+    box-shadow: 0 8px 24px rgba(255,77,109,0.45);
+  }
+  .btn-hard {
+    background: linear-gradient(135deg, #ff9f43, #ffb142);
+    box-shadow: 0 8px 24px rgba(255,159,67,0.45);
+    color: #2a1a00;
+  }
+  .btn-easiest {
+    background: linear-gradient(135deg, #00cec9, #55efc4);
+    box-shadow: 0 8px 24px rgba(0,206,201,0.45);
+    color: #0a2a2a;
+  }
+  .info {
+    margin-top: 18px; font-size: 0.82rem; color: #7a7a96; line-height: 1.7;
+  }
+  .count { color: #a44bff; font-weight: 700; }
+  .index-badge {
+    display: inline-block; background: #2a2a44; border: 1px solid #4a4a70;
+    padding: 5px 12px; border-radius: 8px; font-size: 0.78rem;
+    color: #a44bff; font-weight: 700; margin-bottom: 14px;
+  }
+  .index-badge.hardest {
+    background: #3a1a22; border-color: #ff4d6d; color: #ff6b6b;
+  }
+  .index-badge.hard {
+    background: #3a2a1a; border-color: #ff9f43; color: #ffb142;
+  }
+  .index-badge.easiest {
+    background: #123434; border-color: #00cec9; color: #55efc4;
+  }
+  .input-row {
+    display: flex; gap: 8px; justify-content: center; align-items: center;
+    margin-top: 14px; flex-wrap: wrap;
+  }
+  .input-row input {
+    width: 90px; padding: 10px 12px; border-radius: 10px;
+    border: 1px solid #4a4a70; background: #12121c; color: #fff;
+    font-size: 0.9rem; text-align: center;
+  }
+  .input-row input:focus { outline: none; border-color: #6b5bff; }
+  .legend {
+    display: flex; justify-content: center; gap: 16px; flex-wrap: wrap;
+    margin-top: 16px; font-size: 0.78rem; color: #9a9ab0;
+  }
+  .legend span { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .dot.e { background: #00cec9; }
+  .dot.n { background: #6b5bff; }
+  .dot.h { background: #ff9f43; }
+  .dot.x { background: #ff4d6d; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>🎲 PhuocThinh Rubik Scramble</h1>
+    <p class="subtitle">1 dễ nhất + 1000 WCA + 100 khó + 1 khó nhất = 1102 scramble</p>
+
+    <div class="index-badge" id="indexBadge">Scramble #<span id="indexNum">1</span> / 1000</div>
+
+    <div class="scramble-box" id="scrambleBox"></div>
+
+    <div class="controls">
+      <button class="btn btn-easiest" id="easiestBtn">🌱 Dễ Nhất</button>
+      <button class="btn btn-refresh" id="refreshBtn">🔄 Làm mới</button>
+      <button class="btn" id="genBtn">🎲 Tạo Scramble</button>
+      <button class="btn btn-secondary" id="copyBtn">📋 Copy</button>
+      <button class="btn btn-hard" id="hardBtn">⚡ 100 Khó</button>
+      <button class="btn btn-hardest" id="hardestBtn">🔥 Khó Nhất</button>
+    </div>
+
+    <div class="input-row">
+      <span style="font-size:0.85rem;color:#9a9ab0;">Đi tới scramble:</span>
+      <input type="number" id="jumpInput" min="0" max="1101" placeholder="0-1101">
+      <button class="btn btn-secondary" style="padding:10px 18px;font-size:0.85rem;" id="jumpBtn">Đi</button>
+    </div>
+
+    <div class="legend">
+      <span><i class="dot e"></i> #0 Dễ nhất</span>
+      <span><i class="dot n"></i> #1–1000 WCA</span>
+      <span><i class="dot h"></i> #1001–1100 Khó</span>
+      <span><i class="dot x"></i> #1101 Khó nhất</span>
+    </div>
+
+    <p class="info">
+      Số bước: <span class="count" id="moveCount">0</span> ·
+      🌱 #0 (8 bước) · 🎲 #1–1000 (20 bước) · ⚡ #1001–1100 (22 bước) · 🔥 #1101 (25 bước)
+    </p>
+  </div>
+
+<script>
+  const FACES = ['U', 'D', 'L', 'R', 'F', 'B'];
+  const SUFFIX = ['', "'", '2'];
+  const LENGTH = 20;
+  const TOTAL = 1000;
+  const HARD_COUNT = 100;
+  const OPPOSITE = { U:'D', D:'U', L:'R', R:'L', F:'B', B:'F' };
+  const SAME_AXIS = (a, b) => (OPPOSITE[a] === b || a === b);
+
+  const box = document.getElementById('scrambleBox');
+  const countEl = document.getElementById('moveCount');
+  const indexBadge = document.getElementById('indexBadge');
+  const easiestBtn = document.getElementById('easiestBtn');
+  const refreshBtn = document.getElementById('refreshBtn');
+  const genBtn = document.getElementById('genBtn');
+  const copyBtn = document.getElementById('copyBtn');
+  const hardBtn = document.getElementById('hardBtn');
+  const hardestBtn = document.getElementById('hardestBtn');
+  const jumpInput = document.getElementById('jumpInput');
+  const jumpBtn = document.getElementById('jumpBtn');
+
+  // ===== 1. Scramble chuẩn WCA (20 bước) =====
+  function generateScramble(len = LENGTH) {
+    const moves = [];
+    let lastFace = '', secondLastFace = '';
+    while (moves.length < len) {
+      const face = FACES[Math.floor(Math.random() * FACES.length)];
+      if (face === lastFace) continue;
+      if (face === secondLastFace && OPPOSITE[face] === lastFace) continue;
+      const suffix = SUFFIX[Math.floor(Math.random() * SUFFIX.length)];
+      moves.push(face + suffix);
+      secondLastFace = lastFace;
+      lastFace = face;
+    }
+    return moves;
+  }
+
+  // ===== 2. Scramble DỄ NHẤT (8 bước, chỉ xoay thường, luân phiên trục) =====
+  function generateEasiestScramble() {
+    const len = 8;
+    const moves = [];
+    let lastFace = '';
+    const axes = [['U','D'], ['L','R'], ['F','B']];
+    let lastAxisIdx = -1;
+    while (moves.length < len) {
+      let axisIdx;
+      do { axisIdx = Math.floor(Math.random() * axes.length); }
+      while (axisIdx === lastAxisIdx);
+      const axis = axes[axisIdx];
+      let face = axis[Math.floor(Math.random() * axis.length)];
+      if (face === lastFace) face = axis[0] === face ? axis[1] : axis[0];
+      moves.push(face);
+      lastFace = face;
+      lastAxisIdx = axisIdx;
+    }
+    return moves;
+  }
+
+  // ===== 3. Scramble KHÓ (22 bước, ưu tiên ' và 2) =====
+  function generateHardScramble() {
+    const len = 22;
+    const moves = [];
+    let lastFace = '', secondLastFace = '';
+    const weightedSuffix = ['', "'", "'", '2', '2'];
+    while (moves.length < len) {
+      const face = FACES[Math.floor(Math.random() * FACES.length)];
+      if (face === lastFace) continue;
+      if (face === secondLastFace && OPPOSITE[face] === lastFace) continue;
+      if (moves.length >= 2) {
+        const prevFace = moves[moves.length - 1][0];
+        if (SAME_AXIS(face, prevFace) && Math.random() < 0.4) continue;
+      }
+      const suffix = weightedSuffix[Math.floor(Math.random() * weightedSuffix.length)];
+      moves.push(face + suffix);
+      secondLastFace = lastFace;
+      lastFace = face;
+    }
+    return moves;
+  }
+
+  // ===== 4. Scramble KHÓ NHẤT (25 bước, ưu tiên ' và 2, hạn chế lặp trục) =====
+  function generateHardestScramble() {
+    const len = 25;
+    const moves = [];
+    let lastFace = '', secondLastFace = '';
+    const weightedSuffix = ['', "'", "'", '2', '2'];
+    while (moves.length < len) {
+      const face = FACES[Math.floor(Math.random() * FACES.length)];
+      if (face === lastFace) continue;
+      if (face === secondLastFace && OPPOSITE[face] === lastFace) continue;
+      if (moves.length >= 2) {
+        const prevFace = moves[moves.length - 1][0];
+        if (SAME_AXIS(face, prevFace) && Math.random() < 0.5) continue;
+      }
+      const suffix = weightedSuffix[Math.floor(Math.random() * weightedSuffix.length)];
+      moves.push(face + suffix);
+      secondLastFace = lastFace;
+      lastFace = face;
+    }
+    return moves;
+  }
+
+  // ===== Khởi tạo danh sách =====
+  const SCRAMBLES = [];
+  SCRAMBLES.push(generateEasiestScramble());            // #0
+  for (let i = 0; i < TOTAL; i++) SCRAMBLES.push(generateScramble());  // #1..#1000
+  for (let i = 0; i < HARD_COUNT; i++) SCRAMBLES.push(generateHardScramble()); // #1001..#1100
+  SCRAMBLES.push(generateHardestScramble());            // #1101
+
+  const IDX_EASIEST = 0;
+  const IDX_HARD_START = TOTAL + 1;         // 1001
+  const IDX_HARD_END = TOTAL + HARD_COUNT;  // 1100
+  const IDX_HARDEST = SCRAMBLES.length - 1; // 1101
+
+  let currentIndex = 1;
+
+  // ===== Phân loại =====
+  function getType(idx) {
+    if (idx === IDX_EASIEST) return 'easiest';
+    if (idx === IDX_HARDEST) return 'hardest';
+    if (idx >= IDX_HARD_START && idx <= IDX_HARD_END) return 'hard';
+    return 'normal';
+  }
+
+  // ===== Render =====
+  function render(moves, type) {
+    box.innerHTML = '';
+    box.classList.remove('easiest', 'hard', 'hardest');
+    if (type !== 'normal') box.classList.add(type);
+
+    moves.forEach((m, i) => {
+      const span = document.createElement('span');
+      span.className = 'move';
+      if (m.includes("'")) span.classList.add('prime');
+      if (m.includes('2')) span.classList.add('double');
+      span.textContent = m;
+      span.style.animationDelay = (i * 30) + 'ms';
+      box.appendChild(span);
+    });
+
+    countEl.textContent = moves.length;
+
+    indexBadge.classList.remove('easiest', 'hard', 'hardest');
+    if (type === 'easiest') {
+      indexBadge.classList.add('easiest');
+      indexBadge.innerHTML = '🌱 Scramble Dễ Nhất (#0) · ' + moves.length + ' bước';
+    } else if (type === 'hardest') {
+      indexBadge.classList.add('hardest');
+      indexBadge.innerHTML = '🔥 Scramble Khó Nhất (#' + IDX_HARDEST + ') · ' + moves.length + ' bước';
+    } else if (type === 'hard') {
+      indexBadge.classList.add('hard');
+      indexBadge.innerHTML = '⚡ Scramble Khó #' + (currentIndex - IDX_HARD_START + 1) +
+                             '/100 (' + currentIndex + ') · ' + moves.length + ' bước';
+    } else {
+      indexBadge.innerHTML = 'Scramble #' + currentIndex + ' / ' + TOTAL;
+    }
+  }
+
+  function showScramble(idx) {
+    currentIndex = idx;
+    render(SCRAMBLES[idx], getType(idx));
+  }
+
+  // ===== Sự kiện =====
+  easiestBtn.addEventListener('click', () => showScramble(IDX_EASIEST));
+  hardestBtn.addEventListener('click', () => showScramble(IDX_HARDEST));
+
+  hardBtn.addEventListener('click', () => {
+    const idx = IDX_HARD_START + Math.floor(Math.random() * HARD_COUNT);
+    showScramble(idx);
+  });
+
+  refreshBtn.addEventListener('click', () => {
+    const newScramble = generateScramble();
+    SCRAMBLES.splice(IDX_HARD_START, 0, newScramble);
+    showScramble(IDX_HARD_START - 1);
+  });
+
+  genBtn.addEventListener('click', () => {
+    const idx = 1 + Math.floor(Math.random() * TOTAL);
+    showScramble(idx);
+  });
+
+  copyBtn.addEventListener('click', async () => {
+    const text = SCRAMBLES[currentIndex].join(' ');
+    try {
+      await navigator.clipboard.writeText(text);
+      copyBtn.textContent = '✅ Đã copy!';
+    } catch {
+      copyBtn.textContent = '❌ Lỗi copy';
+    }
+    setTimeout(() => copyBtn.textContent = '📋 Copy', 1500);
+  });
+
+  jumpBtn.addEventListener('click', () => {
+    const n = parseInt(jumpInput.value, 10);
+    if (isNaN(n) || n < 0) return;
+    if (n > SCRAMBLES.length - 1) {
+      alert('Chỉ có scramble từ #0 đến #' + (SCRAMBLES.length - 1));
+      return;
+    }
+    showScramble(n);
+    jumpInput.value = '';
+  });
+
+  jumpInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') jumpBtn.click();
+  });
+
+  showScramble(1);
+</script>
+</body>
+</html>
